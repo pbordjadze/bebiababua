@@ -140,9 +140,12 @@ babua-tv ssh 'grep -E "stalled|timeout waiting|demuxer|JSONRPC" /storage/.kodi/t
 Alerts: since 2026-10-19 the box's `NTFY_URL` is a private ntfy.sh topic (no
 token; the random topic name is the secret), kept on the homelab in
 `~/.config/secrets/babua-ntfy-url`. `babua-tv notify-test` sends a test.
-Silence is covered from the homelab side: its `babua-heartbeat.timer` pings the
-box over Tailscale every 5 min and posts "Offline" to the same topic after
-~15 min without an answer (no `HEARTBEAT_URL` on the box).
+Silence is covered from the homelab side: its `babua-heartbeat.timer` asks the
+box for its uptime over SSH every 5 min. It posts "Offline" after ~15 min
+without an answer, then a daily reminder, "Back online" once the box has stayed
+up 15 min, and "Keeps restarting" after 3 restarts in 24 h. The homelab's alert
+agent may restart babuad or Kodi, or reboot the box, through `babua` without `--force`
+(no `HEARTBEAT_URL` on the box).
 
 Their network (2026-10): an Eero mesh. The Pi is held to 2.4 GHz (`device/.config/iwd/main.conf`);
 its 5 GHz link to the Eero collapsed under streaming load.
