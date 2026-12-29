@@ -202,9 +202,12 @@ def build(sources, channels, parsed, cfg, previous=None, hidden=()):
     channels in `hidden`; the text leaves them out."""
     previous = previous or {}
     out, resolved, missing = [], {}, []
+    # Off unless asked for: the provider's guide covers every channel it sells, and
+    # loading it took all of the Pi's memory (Dec 2026: a freeze a minute after each boot).
     epg = next((h.get("url-tvg") or h.get("x-tvg-url") for h, _ in parsed.values()
                 if h.get("url-tvg") or h.get("x-tvg-url")), "")
-    out.append(f'#EXTM3U x-tvg-url="{epg}"' if epg and not cfg.get("IPTV_EPG_URL") else "#EXTM3U")
+    use = epg and not cfg.get("IPTV_EPG_URL") and B.cfg_bool(cfg, "IPTV_PROVIDER_GUIDE", False)
+    out.append(f'#EXTM3U x-tvg-url="{epg}"' if use else "#EXTM3U")
     for ch in sorted(channels, key=lambda c: c["number"]):
         url = ch.get("url") or (cfg.get(ch["url_env"]) if ch.get("url_env") else None)
         src = Entry(ch["name"], url) if url else find(ch, parsed)
