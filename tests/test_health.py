@@ -200,7 +200,7 @@ class HealthTest(unittest.TestCase):
             ok, detail = H.check_power({})
         self.assertFalse(ok)
         self.assertIn("under-voltage since boot", detail)
-            self.assertIn("supply", detail)
+        self.assertIn("supply", detail)
         with mock.patch.object(B, "run", return_value=(0, "throttled=0x80008")):   # only heat
             ok, detail = H.check_power({})
             self.assertFalse(ok)
