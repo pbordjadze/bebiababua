@@ -147,6 +147,10 @@ class BootRecordTest(unittest.TestCase):
         self.assertEqual(r["cause"], "clean")
         self.assertEqual(V.boot_alert(r)[0], "Booted")
 
+    def test_orderly_stop_is_not_a_hang(self):
+        write_vitals([rec("aaaaaaaa", int(self.now) - 60), rec("aaaaaaaa", int(self.now), event="stop")])
+        self.assertEqual(self.record(0x1020)["cause"], "clean")
+
     def test_hang_reset_by_the_watchdog(self):
         write_vitals([rec("aaaaaaaa", int(self.now))])
         self.assertEqual(self.record(0x1020)["cause"], "hang")

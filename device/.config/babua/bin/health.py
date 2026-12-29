@@ -223,7 +223,9 @@ def check_power(cfg):
     if flags & 0x8 or flags & 0x80000:
         problems.append("soft temperature limit hit")
     if problems:
-        return False, ", ".join(problems) + f" ({out.split('=')[1]}) - replace the power supply/cable"
+        # Only low voltage points at the supply; on 2026-12-24 heat alone said "replace" it too.
+        fix = "replace the power supply/cable" if flags & 0x10001 else "running hot: give it some air"
+        return False, ", ".join(problems) + f" ({out.split('=')[1]}) - {fix}"
     return True, "ok"
 
 

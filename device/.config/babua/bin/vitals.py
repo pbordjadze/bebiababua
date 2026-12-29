@@ -558,7 +558,9 @@ def classify(prev, reset):
     if prev is None:
         return "no-data"
     end = prev["last"].get("event")
-    if end in ("reboot", "poweroff", "halt", "kexec", "shutdown"):
+    # "stop": the log was closed in good order, but systemd didn't say why (seen at a plain
+    # reboot, 2026-12-29). Had the box gone on running, a "start" line would follow it.
+    if end in ("reboot", "poweroff", "halt", "kexec", "shutdown", "stop"):
         return "clean"
     if reset == "watchdog":
         return "hang"              # it stopped mid-run and the hardware watchdog reset it

@@ -46,7 +46,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(resolved["იმედი"].attrs["tvg-logo"], "http://logo/imedi.png")
         self.assertIn("#KODIPROP:inputstream=inputstream.adaptive", resolved["Первый канал"].extra)
         self.assertEqual(resolved["Direct"].attrs["tvg-chno"], "20")
-        self.assertTrue(text.startswith('#EXTM3U x-tvg-url="http://epg.example/guide.xml.gz"'))
+        self.assertTrue(text.startswith("#EXTM3U\n"))       # the provider's guide is too big for a Pi 3
         # round-trips through our own parser
         _, back = P.parse_m3u(text)
         self.assertEqual([e.name for e in back], list(resolved))
@@ -64,8 +64,12 @@ class BuildTest(unittest.TestCase):
         self.assertNotIn("იმედი", names)
         self.assertEqual(resolved["Первый канал"].attrs["tvg-chno"], "3")   # numbers don't shift
 
+    def test_provider_guide_only_when_asked_for(self):
+        text, _, _ = P.build(self.sources, self.channels, self.parsed, dict(self.cfg, IPTV_PROVIDER_GUIDE="1"))
+        self.assertTrue(text.startswith('#EXTM3U x-tvg-url="http://epg.example/guide.xml.gz"'))
+
     def test_explicit_epg_url_suppresses_header(self):
-        text, _, _ = P.build(self.sources, self.channels, self.parsed, dict(self.cfg, IPTV_EPG_URL="x"))
+        text, _, _ = P.build(self.sources, self.channels, self.parsed, dict(self.cfg, IPTV_EPG_URL="x", IPTV_PROVIDER_GUIDE="1"))
         self.assertTrue(text.startswith("#EXTM3U\n"))
 
     def test_explicit_numbers_dont_shift_the_rest(self):
