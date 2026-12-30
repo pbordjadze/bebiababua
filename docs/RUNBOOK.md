@@ -103,6 +103,8 @@ those hours when nobody's watching. Results: `/storage/.cache/babua/soak/<date>_
 | `Restarted after power loss` | The box came back after its power was cut (reset register: power-on, log stopped mid-run). The message says when it was last alive, what played, and the TV before/after | - | `tools/babua boots -v`. TV off at return too: a switch, breaker or outage cut both. Only the Pi: its supply or cable |
 | `Restarted after a hang` | The hardware watchdog reset a frozen box | - | `tools/babua boots -v` (the journal before it) |
 | `Booted` | A clean restart (weekly reboot, `babua reboot`) or no record from before | - | - |
+| `Kodi restarted: out of memory` | Kodi was using more than 350 MB with under 300 MB free (150 and 530 are normal) | `babua-memguard` killed it before the Pi froze; it starts again at once | One is fine. Repeated: `tools/babua vitals`, `tools/babua logs babua-memguard`: what does Kodi load that has grown? |
+| `Kodi stopped: out of memory` | That happened 3 times within 30 min | Leaves Kodi stopped (no picture, box reachable); the health check tries it again every ~15 min | Find what it loads (December 2026: the provider's guide) and take it out; then `tools/babua restart-kodi` |
 | `Problem: telemetry` | The vitals log stopped, or the journal isn't on the SD card | - | `tools/babua logs babua-vitals`; `mount \| grep /var/log` |
 | `Health check not running` (from the homelab) | The box is online but its health check has stopped | - | `systemctl status babua-health.timer` |
 

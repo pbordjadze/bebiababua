@@ -416,7 +416,7 @@ def cmd_post_deploy(args):
     sh("systemctl", "daemon-reload")
     for timer in ("babua-playlist", "babua-health", "babua-streamcheck", "babua-reboot", "babua-soak"):
         sh("systemctl", "start", f"{timer}.timer")
-    sh("systemctl", "restart", "babua-vitals")
+    sh("systemctl", "restart", "babua-vitals", "babua-memguard")
     if not V.journal_persistent():
         # LibreELEC binds /storage/.cache/log onto /var/log at boot once
         # .cache/journald.conf.d/00_settings.conf exists; do it now as well

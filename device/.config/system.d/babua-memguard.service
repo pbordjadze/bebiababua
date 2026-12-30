@@ -1,0 +1,13 @@
+[Unit]
+Description=babua: stop Kodi before it takes all the memory and freezes the Pi
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/python3 -u /storage/.config/babua/bin/memguard.py
+Restart=always
+RestartSec=2
+Nice=-10
+OOMScoreAdjust=-900
+
+[Install]
+WantedBy=multi-user.target
