@@ -443,6 +443,19 @@ class BabuadTest(unittest.TestCase):
         self.tv_off_then_on()
         self.assertTrue(wait_for(lambda: self.kodi.playing == 12))    # remembered daytime channel, not fights
 
+    def test_playing_to_a_tv_in_standby_is_not_watching(self):
+        slot = [("day", "2026-11-16/day")]
+        self.start_by_time(slot)
+        with mock.patch.object(B, "tv_power", return_value="standby"):
+            self.daemon.watch_tv()
+        self.kodi.handle("Player.Open", {"item": {"channelid": 12}})   # Kodi restarted by itself
+        self.assertTrue(wait_for(lambda: self.daemon.current_channel == 12))
+        threading.Event().wait(0.3)
+        self.assertNotIn("start_channels", self.daemon.state)
+        with mock.patch.object(B, "tv_power", return_value="to-on"):   # now somebody is
+            self.daemon.watch_tv()
+        self.assertEqual(self.daemon.state["start_channels"], {"day": 2})
+
     def test_start_by_time_off_resumes_as_before(self):
         slot = [("evening", "2026-11-16/evening")]
         self.start_by_time(slot)

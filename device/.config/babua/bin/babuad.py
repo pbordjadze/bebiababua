@@ -161,8 +161,8 @@ class Daemon:
         """Remember the channel that's on, per half of the day: it's where
         that half starts next time. Saved only when it changes (a few
         writes a day)."""
-        if not self.by_time_of_day():
-            return
+        if not self.by_time_of_day() or self.standby_since:
+            return                 # standby: Kodi just started and plays to nobody
         slot, period = time_slot(self.cfg)
         try:
             number = next((c.get("channelnumber") for c in self.kodi.tv_channels()
@@ -380,7 +380,9 @@ class Daemon:
                 B.log("TV in standby for 5 min: stopping playback")
                 self.stop_playback()
         else:
-            self.standby_since = None
+            was_standby, self.standby_since = self.standby_since, None
+            if was_standby and self.current_channel and self.playing():
+                self.note_watching(self.current_channel)   # it opened before we heard the TV was on
         if power != "on":
             self.tv_was_off = True
             return
