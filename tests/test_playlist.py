@@ -57,6 +57,34 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(missing, ["Missing One"])
         self.assertEqual(resolved["Missing One"].url, "http://old.example/x.m3u8")
 
+    def renamed(self, match, new, new_url="http://p/1", old_url="http://p/1", more=(), learned=None):
+        """Build a one-channel list whose old name is gone; return (missing, renamed, url)."""
+        followed = {"X": learned} if learned else {}
+        entries = [P.Entry(new, new_url)] + [P.Entry(*m) for m in more]
+        _, res, missing = P.build({}, [{"name": "X", "number": 1, "match": [match]}], {"provider": ({}, entries)}, {},
+                                  {"X": P.Entry("X", old_url)}, renamed=followed)
+        return missing, followed, res["X"].url
+
+    def test_follows_a_rename_that_is_clearly_the_same_channel(self):
+        for old, new in (("Ertsulovneba HD GE", "Ertsulovneba GE"), ("ABC HD US", "ABC7 HD US")):
+            self.assertEqual(self.renamed(old, new), ([], {"X": new}, "http://p/1"))
+        # a new address too: only when nothing but HD/SD differs
+        self.assertEqual(self.renamed("Palitra News HD GE", "Palitra News GE", "http://p/2"),
+                         ([], {"X": "Palitra News GE"}, "http://p/2"))
+        # followed once, then the address changes
+        self.assertEqual(self.renamed("ABC HD US", "ABC7 HD US", "http://p/2", learned="ABC7 HD US"),
+                         ([], {"X": "ABC7 HD US"}, "http://p/2"))
+        # the configured name is back: forget the detour
+        self.assertEqual(self.renamed("ABC HD US", "ABC HD US", "http://p/2", learned="ABC7 HD US"),
+                         ([], {}, "http://p/2"))
+
+    def test_an_unclear_rename_stays_missing(self):
+        old = (["X"], {}, "http://p/1")
+        self.assertEqual(self.renamed("CBS HD US", "CBS Sports Network US", "http://p/2"), old)
+        self.assertEqual(self.renamed("CBS HD US", "Fox News HD US"), old)          # the address was reused
+        self.assertEqual(self.renamed("CBS HD US", "CBS 4K US", "http://p/2"), old)
+        self.assertEqual(self.renamed("CBS US", "CBS HD US", "http://p/2", more=[("CBS SD US", "http://p/3")]), old)
+
     def test_hidden_channels_left_out_without_renumbering(self):
         text, resolved, _ = P.build(self.sources, self.channels, self.parsed, self.cfg, hidden={"იმედი"})
         self.assertIn("იმედი", resolved)                          # still resolved, for re-testing

@@ -276,7 +276,8 @@ def check_playlist(cfg):
                            if st.get("hidden") else ""))
     if problems:
         return False, " | ".join(problems)
-    return True, f"{st.get('channels', '?')} channels"
+    followed = "".join(f"; {n} is now '{new}' at the provider" for n, new in sorted((st.get("renamed") or {}).items()))
+    return True, f"{st.get('channels', '?')} channels{followed}"
 
 
 def check_player(cfg):

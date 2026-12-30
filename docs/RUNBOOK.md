@@ -95,6 +95,7 @@ those hours when nobody's watching. Results: `/storage/.cache/babua/soak/<date>_
 | `Problem: router` | The Pi can't reach their router | Restarts Wi-Fi after ~15 and ~30 min, reboots after ~45 min (at most once per 6 h) | If it persists: Eero down, or the Pi needs unplugging |
 | `Channel down` | A channel failed 4 times (says if there was no internet) | Retries once a minute while the TV is on; at most one alert an hour | `tools/babua check-streams` |
 | `Problem: playlist` … hidden | The daily check found a channel dead | Hides it (numbers don't shift) and brings it back when it answers | Nothing, unless it stays hidden for days |
+| `Problem: playlist` … not found upstream | The provider dropped or renamed a channel, and it isn't clear which | Follows a rename by itself when the address is the same and the names are alike, or when only HD/SD differs (`status` and the log say so). Otherwise it keeps the old address, which may stop working | `tools/babua ssh 'python3 /storage/.config/babua/bin/playlist.py --preview'` lists similar names; add the right one to `match` in `channels.toml` |
 | `Problem: screen` | A Kodi message box is up | babuad closes OK boxes after ~2 min; this one is something else | `tools/babua screenshot` |
 | `Problem: babuad` | The daemon is down, crash-looping or logging errors | systemd restarts it | `tools/babua logs babuad` |
 | `Problem: channels` | Kodi has no TV channels | - | IPTV add-on off or Kodi in safe mode: `tools/babua kodi-log` |
