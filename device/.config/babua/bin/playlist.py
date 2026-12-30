@@ -190,6 +190,46 @@ def find(ch, parsed):
     return None
 
 
+# The provider renames channels ("Imedi HD GE" -> "Imedi GE", Dec 2026: three at once).
+# Follow a rename only when it is clearly the same channel; otherwise it stays
+# "missing" (it keeps its old address, and health.py tells Paul).
+QUALITY = {"hd", "fhd", "sd"}      # not 4K/HEVC: a Pi 3 can't play those
+
+
+def words(text):
+    return re.findall(r"\w+", norm(text))
+
+
+def base(text):
+    return [w for w in words(text) if w not in QUALITY]
+
+
+def alike(a, b):
+    """Do two names share a real word? ("ABC HD US" / "ABC7 HD US"; country codes don't count)"""
+    return any(x.startswith(y) or y.startswith(x)
+               for x in base(a) if len(x) > 2 for y in base(b) if len(y) > 2)
+
+
+def find_renamed(ch, parsed, old_url, learned=None):
+    """The entry a channel's old name turned into, or None if that isn't certain."""
+    names = ch.get("match", [])
+    entries = [e for src in ([ch["source"]] if ch.get("source") else parsed) if src in parsed
+               for e in parsed[src][1]]
+    if learned:                    # followed before
+        for e in entries:
+            if norm(e.name) == norm(learned):
+                return e
+    if old_url:                    # same address, and a name like the old one
+        for e in entries:
+            if e.url == old_url and any(alike(n, e.name) for n in names):
+                return e
+    for name in names:             # same name apart from HD/SD, and only one such channel
+        hits = {e.url: e for e in entries if base(name) and base(e.name) == base(name)}
+        if len(hits) == 1:
+            return next(iter(hits.values()))
+    return None
+
+
 # A channel the daily stream check finds dead is left out of her list until it
 # answers again (re-tested at every rebuild while nothing plays), so nobody
 # lands on a dead channel. Numbers don't shift: each keeps its tvg-chno. If
@@ -197,10 +237,12 @@ def find(ch, parsed):
 HIDE_AT_MOST = 0.25
 
 
-def build(sources, channels, parsed, cfg, previous=None, hidden=()):
+def build(sources, channels, parsed, cfg, previous=None, hidden=(), renamed=None):
     """Return (playlist_text, resolved, missing). `resolved` includes the
-    channels in `hidden`; the text leaves them out."""
+    channels in `hidden`; the text leaves them out. `renamed` ({channel: the
+    provider's new name}) is read and kept up to date."""
     previous = previous or {}
+    renamed = {} if renamed is None else renamed
     out, resolved, missing = [], {}, []
     # Off unless asked for: the provider's guide covers every channel it sells, and
     # loading it took all of the Pi's memory (Dec 2026: a freeze a minute after each boot).
@@ -211,6 +253,13 @@ def build(sources, channels, parsed, cfg, previous=None, hidden=()):
     for ch in sorted(channels, key=lambda c: c["number"]):
         url = ch.get("url") or (cfg.get(ch["url_env"]) if ch.get("url_env") else None)
         src = Entry(ch["name"], url) if url else find(ch, parsed)
+        if src is not None:
+            renamed.pop(ch["name"], None)
+        else:
+            old = previous.get(ch["name"])
+            src = find_renamed(ch, parsed, old and old.url, renamed.get(ch["name"]))
+            if src is not None:
+                renamed[ch["name"]] = src.name
         if src is None:
             missing.append(ch["name"])
             src = previous.get(ch["name"])
@@ -281,7 +330,12 @@ def install(args):
         with open(B.PLAYLIST_PATH, encoding="utf-8") as fh:
             previous = {e.name: e for e in parse_m3u(fh.read())[1]}
     hidden = set(status.get("hidden", []))
-    text, resolved, missing = build(sources, channels, parsed, cfg, previous, hidden)
+    followed = dict(status.get("renamed", {}))
+    renamed = dict(followed)
+    text, resolved, missing = build(sources, channels, parsed, cfg, previous, hidden, renamed)
+    for name, new in renamed.items():
+        if followed.get(name) != new:
+            B.log(f"renamed by the provider, following: {name} is now {new!r}")
     hidden &= set(resolved)
     if hidden and not B.kodi_try(lambda k: k.is_playing(), default=False):
         back = [name for name in sorted(hidden) if probe_ok(resolved[name])]
@@ -290,7 +344,8 @@ def install(args):
             hidden -= set(back)
             for name in back:
                 status.get("streams_bad", {}).pop(name, None)
-            text, resolved, missing = build(sources, channels, parsed, cfg, previous, hidden)
+            text, resolved, missing = build(sources, channels, parsed, cfg, previous, hidden, renamed)
+    status["renamed"] = renamed
     status["hidden"] = sorted(hidden)
     status.update({
         "built_at": int(time.time()),

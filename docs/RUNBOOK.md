@@ -95,6 +95,7 @@ those hours when nobody's watching. Results: `/storage/.cache/babua/soak/<date>_
 | `Problem: router` | The Pi can't reach their router | Restarts Wi-Fi after ~15 and ~30 min, reboots after ~45 min (at most once per 6 h) | If it persists: Eero down, or the Pi needs unplugging |
 | `Channel down` | A channel failed 4 times (says if there was no internet) | Retries once a minute while the TV is on; at most one alert an hour | `tools/babua check-streams` |
 | `Problem: playlist` … hidden | The daily check found a channel dead | Hides it (numbers don't shift) and brings it back when it answers | Nothing, unless it stays hidden for days |
+| `Problem: playlist` … not found upstream | The provider dropped or renamed a channel, and it isn't clear which | Follows a rename by itself when the address is the same and the names are alike, or when only HD/SD differs (`status` and the log say so). Otherwise it keeps the old address, which may stop working | `tools/babua ssh 'python3 /storage/.config/babua/bin/playlist.py --preview'` lists similar names; add the right one to `match` in `channels.toml` |
 | `Problem: screen` | A Kodi message box is up | babuad closes OK boxes after ~2 min; this one is something else | `tools/babua screenshot` |
 | `Problem: babuad` | The daemon is down, crash-looping or logging errors | systemd restarts it | `tools/babua logs babuad` |
 | `Problem: channels` | Kodi has no TV channels | - | IPTV add-on off or Kodi in safe mode: `tools/babua kodi-log` |
@@ -102,6 +103,8 @@ those hours when nobody's watching. Results: `/storage/.cache/babua/soak/<date>_
 | `Restarted after power loss` | The box came back after its power was cut (reset register: power-on, log stopped mid-run). The message says when it was last alive, what played, and the TV before/after | - | `tools/babua boots -v`. TV off at return too: a switch, breaker or outage cut both. Only the Pi: its supply or cable |
 | `Restarted after a hang` | The hardware watchdog reset a frozen box | - | `tools/babua boots -v` (the journal before it) |
 | `Booted` | A clean restart (weekly reboot, `babua reboot`) or no record from before | - | - |
+| `Kodi restarted: out of memory` | Kodi was using more than 350 MB with under 300 MB free (150 and 530 are normal) | `babua-memguard` killed it before the Pi froze; it starts again at once | One is fine. Repeated: `tools/babua vitals`, `tools/babua logs babua-memguard`: what does Kodi load that has grown? |
+| `Kodi stopped: out of memory` | That happened 3 times within 30 min | Leaves Kodi stopped (no picture, box reachable); the health check tries it again every ~15 min | Find what it loads (December 2026: the provider's guide) and take it out; then `tools/babua restart-kodi` |
 | `Problem: telemetry` | The vitals log stopped, or the journal isn't on the SD card | - | `tools/babua logs babua-vitals`; `mount \| grep /var/log` |
 | `Health check not running` (from the homelab) | The box is online but its health check has stopped | - | `systemctl status babua-health.timer` |
 
